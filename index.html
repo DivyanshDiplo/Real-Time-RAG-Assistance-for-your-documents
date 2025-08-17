@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced RAG Assistant</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .upload-section { border: 2px dashed #007bff; padding: 30px; text-align: center; margin-bottom: 20px; }
+        .messages { height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; margin: 20px 0; }
+        button { padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+        .upload-btn { background: #007bff; color: white; }
+        .status { text-align: center; margin: 10px 0; font-weight: bold; }
+        .connected { color: #28a745; } .disconnected { color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Enhanced RAG Assistant</h1>
+        <div class="status" id="status">Connecting...</div>
+        
+        <div class="upload-section">
+            <h3>📄 Upload PDF Documents</h3>
+            <input type="file" id="pdfInput" accept=".pdf" multiple style="display: none;">
+            <button class="upload-btn" onclick="document.getElementById('pdfInput').click()">📁 Select PDF Files</button>
+        </div>
+        
+        <div class="messages" id="messages"></div>
+    </div>
+
+    <script>
+        let ws = null;
+
+        function connect() {
+            ws = new WebSocket('ws://localhost:9084');
+            
+            ws.onopen = () => {
+                document.getElementById('status').textContent = 'Connected';
+                document.getElementById('status').className = 'status connected';
+                ws.send(JSON.stringify({ setup: { response_modalities: ["TEXT"] } }));
+            };
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.text) addMessage(data.text, 'assistant');
+            };
+            
+            ws.onclose = () => {
+                document.getElementById('status').textContent = 'Disconnected';
+                document.getElementById('status').className = 'status disconnected';
+            };
+        }
+
+        function addMessage(text, sender) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.textContent = text;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        document.getElementById('pdfInput').addEventListener('change', async (event) => {
+            const files = event.target.files;
+            for (let file of files) {
+                if (file.type === 'application/pdf') {
+                    addMessage(`Uploading ${file.name}...`, 'user');
+                    const base64 = await fileToBase64(file);
+                    ws.send(JSON.stringify({
+                        realtime_input: {
+                            media_chunks: [{
+                                mime_type: "application/pdf",
+                                data: base64,
+                                filename: file.name
+                            }]
+                        }
+                    }));
+                }
+            }
+        });
+
+        function fileToBase64(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.addEventListener('load', connect);
+    </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+google-genai==0.5.0
+llama-index==0.12.11
+llama-index-llms-gemini==0.4.3
+llama-index-embeddings-gemini==0.3.1
+websockets
+pymupdf==1.24.1
+pytesseract==0.3.10
+pillow==10.2.0
+chromadb==0.4.24
+sentence-transformers==2.5.1
+opencv-python==4.9.0.80
+numpy==1.26.4
